@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="vi">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chuyên đề 3: STEM Smart Light với ESP32</title>
+  <meta name="description"
+    content="Phòng thí nghiệm ảo STEM liên môn: mô phỏng đèn ngủ thông minh dùng ESP32, cảm biến quang trở LDR, đồng bộ phần cứng - phần mềm và thử thách Debug.">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.min.js",
+        "three/addons/": "./vendor/three/"
+      }
+    }
+  </script>
+</head>
+
+<body>
+  <!-- Bộ icon SVG dùng chung (offline, không CDN) -->
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-bulb" viewBox="0 0 24 24">
+      <path
+        d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1V16h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z" />
+    </symbol>
+    <symbol id="i-graph" viewBox="0 0 24 24">
+      <path d="M3 20h18M3 4v16M6 16l4-6 4 3 6-8" />
+    </symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24">
+      <rect x="6" y="6" width="12" height="12" rx="2" />
+      <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" />
+    </symbol>
+    <symbol id="i-code" viewBox="0 0 24 24">
+      <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16" />
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24">
+      <rect x="9" y="9" width="11" height="11" rx="2" />
+      <path d="M5 15V6a2 2 0 0 1 2-2h8" />
+    </symbol>
+    <symbol id="i-download" viewBox="0 0 24 24">
+      <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+    </symbol>
+    <symbol id="i-file" viewBox="0 0 24 24">
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+      <path d="M14 3v5h5M9 13h6M9 17h6" />
+    </symbol>
+    <symbol id="i-printer" viewBox="0 0 24 24">
+      <path d="M7 9V3h10v6M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+      <rect x="7" y="14" width="10" height="7" />
+    </symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24">
+      <path d="M12 3l10 18H2z" />
+      <path d="M12 10v5M12 18v.01" />
+    </symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24">
+      <path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5" />
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24">
+      <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+    </symbol>
+    <symbol id="i-sound-on" viewBox="0 0 24 24">
+      <path d="M11 5L6 9H3v6h3l5 4V5z" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+    </symbol>
+    <symbol id="i-sound-off" viewBox="0 0 24 24">
+      <path d="M11 5L6 9H3v6h3l5 4V5z" />
+      <path d="M22 9l-6 6M16 9l6 6" />
+    </symbol>
+    <symbol id="i-award" viewBox="0 0 24 24">
+      <circle cx="12" cy="9" r="6" />
+      <path d="M8.5 14.5L7 22l5-2.5L17 22l-1.5-7.5" />
+    </symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24">
+      <path
+        d="M18 11V6a1.5 1.5 0 0 0-3 0v4M15 10V4.5a1.5 1.5 0 0 0-3 0V10M12 10V5.5a1.5 1.5 0 0 0-3 0V12M9 12v-1.5a1.5 1.5 0 0 0-3 0V15a6 6 0 0 0 6 6h1a6 6 0 0 0 6-6v-4a1.5 1.5 0 0 0-3 0" />
+    </symbol>
+    <symbol id="i-bug" viewBox="0 0 24 24">
+      <path d="M9 9h6v7a3 3 0 0 1-6 0V9zM9 9a3 3 0 0 1 6 0M4 11h5M15 11h5M5 16h4M15 16h4M7 5l2 2M17 5l-2 2" />
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24">
+      <polygon points="6,4 20,12 6,20" />
+    </symbol>
+    <symbol id="i-help" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.5 9.5a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2 1-1.2 1.8V14M12 17.5v.01" />
+    </symbol>
+    <symbol id="i-scissors" viewBox="0 0 24 24">
+      <circle cx="6" cy="6" r="3" />
+      <circle cx="6" cy="18" r="3" />
+      <path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12" />
+    </symbol>
+    <symbol id="i-image" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <circle cx="8.5" cy="9.5" r="1.5" />
+      <path d="M21 15l-5-5L5 20" />
+    </symbol>
+    <symbol id="i-table" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M3 10h18M3 15h18M9 4v16" />
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24">
+      <path d="M12 5v14M5 12h14" />
+    </symbol>
+    <symbol id="i-poster" viewBox="0 0 24 24">
+      <rect x="4" y="2" width="16" height="20" rx="2" />
+      <path d="M8 7h8M8 11h8M8 15h5" />
+    </symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand__mark"><svg class="icon">
+          <use href="#i-bulb" />
+        </svg></span>
+      <div>
+        <h1>Chuyên đề 3: STEM Smart Light với ESP32</h1>
+        <p class="brand__sub">Phòng thí nghiệm IoT tương tác · Tự thiết kế mạch &amp; Gỡ lỗi phần cứng</p>
+      </div>
+    </div>
+    <div class="controls">
+      <label class="field">
+        <span>Tên nhóm</span>
+        <input id="groupName" type="text" maxlength="40" placeholder="VD: Nhóm Ánh Sáng" autocomplete="off">
+      </label>
+      <label class="field field--short">
+        <span>Lớp</span>
+        <input id="className" type="text" maxlength="12" placeholder="VD: 9A1" autocomplete="off">
+      </label>
+      <div class="mode" role="group" aria-label="Chế độ sử dụng">
+        <button type="button" class="mode__btn" data-mode="teacher" aria-pressed="false">Giáo viên trình chiếu<small>Mở
+            khóa sẵn mạch</small></button>
+        <button type="button" class="mode__btn" data-mode="student" aria-pressed="true">Học sinh thực hành<small>Tự
+            thiết kế &amp; Debug</small></button>
+      </div>
+      <button type="button" class="btn btn--icon" id="btnSound" aria-pressed="true" title="Bật/tắt âm thanh phòng lab"
+        aria-label="Bật/tắt âm thanh">
+        <svg class="icon">
+          <use id="soundIcon" href="#i-sound-on" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="intro" aria-labelledby="intro-title">
+    <div class="intro__text">
+      <h2 id="intro-title">Đèn ngủ thông minh tự bật khi trời tối</h2>
+      <p>Đọc thông số chân ESP32, chọn điện trở hạn dòng, tự thiết kế dây nối trên Breadboard, khai báo đúng chân
+        <code>LDR_PIN</code> &amp; <code>LED_PIN</code> trong Code rồi bấm <strong>Chạy thử hệ thống</strong>.
+      </p>
+      <ul class="subjects" aria-label="Phân môn liên kết">
+        <li>Vật lí</li>
+        <li>Toán học</li>
+        <li>Công nghệ</li>
+        <li>Tin học</li>
+        <li>Tiếng Anh</li>
+      </ul>
+    </div>
+    <ul class="progress" aria-label="Tiến độ của nhóm">
+      <li id="progCircuit"><span>Mạch &amp; Đồng bộ</span><strong>Chưa đạt</strong></li>
+      <li id="progScore"><span>Điểm thực hành</span><strong>10/10</strong></li>
+      <li id="progDebug"><span>Thử thách Debug</span><strong>Chưa thử</strong></li>
+      <li id="progMissions"><span>Nhiệm vụ</span><strong>0/3 đạt</strong></li>
+      <li id="progEnglish"><span>Thuật ngữ</span><strong>0/7</strong></li>
+    </ul>
+  </section>
+
+  <!-- Hướng dẫn thực hành từng bước (thu gọn được) + Nút bắt đầu lại -->
+  <section class="guide" id="guideSection" aria-labelledby="guide-title">
+    <div class="guide__head">
+      <button type="button" class="guide__toggle" id="btnToggleGuide" aria-expanded="true" aria-controls="guideBody">
+        <span id="guide-title">Hướng dẫn thực hành từng bước</span>
+        <span class="chip" id="guideSummary">0/10 bước xong</span>
+        <span class="guide__chev" aria-hidden="true">▾</span>
+      </button>
+      <button type="button" class="btn btn--sm btn--reset-all" id="btnResetAll">
+        <svg class="icon">
+          <use href="#i-reset" />
+        </svg>Bắt đầu lại toàn bộ bài thực hành
+      </button>
+    </div>
+    <div class="guide__body" id="guideBody">
+      <ol class="guide__list" id="guideList"></ol>
+    </div>
+  </section>
+
+  <main class="board">
+    <!-- CỘT 1: VẬT LÍ & TOÁN HỌC -->
+    <section class="panel panel--phys" aria-labelledby="h-phys">
+      <header class="panel__head">
+        <span class="panel__icon"><svg class="icon">
+            <use href="#i-graph" />
+          </svg></span>
+        <div>
+          <h2 id="h-phys">Vật lí &amp; Toán học</h2>
+          <p>Môi trường, ngưỡng &amp; Serial Plotter</p>
+        </div>
+      </header>
+
+      <div class="sky" id="sky">
+        <svg class="sky__art" viewBox="0 0 320 132" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g class="sky__stars">
+            <circle cx="34" cy="24" r="1.4" />
+            <circle cx="78" cy="48" r="1" />
+            <circle cx="128" cy="18" r="1.2" />
+            <circle cx="176" cy="40" r="1" />
+            <circle cx="286" cy="58" r="1.3" />
+            <circle cx="300" cy="20" r="1" />
+          </g>
+          <g class="sky__sun">
+            <circle r="16" />
+            <path d="M0-26v-6M0 26v6M-26 0h-6M26 0h6M-19-19l-4-4M19 19l4 4M-19 19l-4 4M19-19l4-4" />
+          </g>
+          <path class="sky__moon" d="M5-13A14 14 0 1 0 13 6 11 11 0 0 1 5-13z" />
+          <path class="sky__ground" d="M0 108Q80 94 160 106T320 100V132H0z" />
+          <path class="sky__house" d="M222 116v-22l18-13 18 13v22z" />
+          <rect class="sky__window" x="234" y="98" width="12" height="10" rx="1" />
+        </svg>
+        <p class="sky__caption"><strong id="lightLabel">Ánh sáng vừa</strong><span id="lightPct">60%</span></p>
+      </div>
+
+      <div class="control">
+        <div class="control__row">
+          <label for="light">Cường độ ánh sáng môi trường</label>
+          <output id="lightOut" for="light">60%</output>
+        </div>
+        <input type="range" id="light" min="0" max="100" step="1" value="60">
+        <div class="control__scale"><span>0% Tối mịt</span><span>100% Nắng gắt</span></div>
+      </div>
+
+      <div class="block">
+        <h3>Quang trở LDR &amp; nguồn 3,3 V</h3>
+        <dl class="readouts">
+          <div>
+            <dt>Điện trở LDR</dt>
+            <dd><span id="rOut">6,3</span> kΩ</dd>
+          </div>
+          <div>
+            <dt>Điện áp AO</dt>
+            <dd><span id="vOut">2,02</span> V</dd>
+          </div>
+          <div>
+            <dt id="adcLabel">analogRead(34)</dt>
+            <dd id="adcOut">2510</dd>
+          </div>
+        </dl>
+        <p class="formula">V<sub>AO</sub> = 3,3 V × 10 kΩ ÷ (10 kΩ + R<sub>LDR</sub>) · analogRead = V<sub>AO</sub> ÷
+          3,3 × 4095</p>
+        <p class="note">Ánh sáng mạnh → R<sub>LDR</sub> giảm (100 kΩ → 1 kΩ) → điện áp tăng. <strong>Trời càng tối → giá
+            trị analogRead càng nhỏ.</strong></p>
+        <p class="note note--real"><strong>Lưu ý module LM393 thực tế:</strong> nhiều mạch ngoài đời cho AO tăng khi
+          trời tối (ngược mô phỏng). Khi lắp thật, hãy đo bằng Serial Monitor lúc sáng và tối; nếu trời tối mà số tăng
+          thì đổi <code>&lt;</code> thành <code>&gt;</code> rồi chỉnh ngưỡng theo số đo thật.</p>
+      </div>
+
+      <div class="block">
+        <div class="control__row">
+          <label for="threshold">Ngưỡng cài đặt <code>threshold</code></label>
+          <output id="thrOut" for="threshold">2000</output>
+        </div>
+        <input type="range" id="threshold" min="0" max="4095" step="1" value="2000">
+        <div class="gauge" id="gauge" aria-hidden="true">
+          <div class="gauge__fill"></div>
+          <div class="gauge__thr"></div>
+        </div>
+        <div class="control__scale">
+          <span>0</span>
+          <span id="cutoffHint">Bật khi ánh sáng &lt; 49%</span>
+          <span>4095</span>
+        </div>
+      </div>
+
+      <!-- Biểu đồ Serial Plotter trực quan -->
+      <div class="block">
+        <div class="block__head">
+          <h3>Arduino Serial Plotter</h3>
+          <span class="chip chip--live" id="plotterChip">115200 baud</span>
+        </div>
+        <div class="plotter">
+          <canvas id="plotter" width="420" height="170"
+            aria-label="Biểu đồ thời gian thực giá trị analogRead so với ngưỡng threshold"></canvas>
+          <ul class="plotter__legend" aria-hidden="true">
+            <li><i class="lg-adc"></i><span id="plotterAdcLegend">analogRead(34)</span></li>
+            <li><i class="lg-thr"></i>Threshold</li>
+            <li><i class="lg-on"></i>Vùng đèn BẬT</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="expr" id="expr">
+        <h3>Phép so sánh Toán học</h3>
+        <p class="expr__math">
+          <span class="expr__term"><small>Giá trị đọc được</small><b id="exX">2510</b></span>
+          <span class="expr__op">&lt;</span>
+          <span class="expr__term"><small>Ngưỡng</small><b id="exY">2000</b></span>
+        </p>
+        <p class="verdict" id="verdict" aria-live="polite">SAI (FALSE) → TẮT ĐÈN</p>
+      </div>
+
+      <!-- Bảng dữ liệu thực nghiệm (CSV) -->
+      <div class="block" id="expSection">
+        <div class="block__head">
+          <h3>Bảng dữ liệu thực nghiệm</h3>
+          <span class="chip" id="sampleCountChip">0 mẫu</span>
+        </div>
+        <div class="exp-bar">
+          <button type="button" class="btn btn--sm btn--primary" id="btnLogSample"><svg class="icon">
+              <use href="#i-plus" />
+            </svg>Ghi mẫu đo</button>
+          <button type="button" class="btn btn--sm" id="btnClearLog"><svg class="icon">
+              <use href="#i-trash" />
+            </svg>Xóa bảng</button>
+        </div>
+        <div class="exp-wrap">
+          <table class="exp-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Sáng</th>
+                <th>R<sub>LDR</sub></th>
+                <th>V<sub>AO</sub></th>
+                <th>ADC</th>
+                <th>LED</th>
+              </tr>
+            </thead>
+            <tbody id="expBody">
+              <tr class="exp-empty">
+                <td colspan="6">Kéo thanh ánh sáng rồi bấm <strong>Ghi mẫu đo</strong> để thu thập dữ liệu.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- CỘT 2: CÔNG NGHỆ -->
+    <section class="panel panel--tech" aria-labelledby="h-tech">
+      <header class="panel__head">
+        <span class="panel__icon"><svg class="icon">
+            <use href="#i-chip" />
+          </svg></span>
+        <div>
+          <h2 id="h-tech">Công nghệ</h2>
+          <p>Tự thiết kế mạch Breadboard &amp; Gỡ lỗi</p>
+        </div>
+      </header>
+
+      <div class="block">
+        <div class="block__head">
+          <h3>Lắp mạch ảo trên Breadboard</h3>
+          <span class="chip" id="circuitChip">0/5 dây</span>
+        </div>
+        <p class="hint" id="wireHint" aria-live="polite">Chọn 1 chân linh kiện rồi chọn 1 chân ESP32 (trên hình 3D hoặc
+          bằng nút bên dưới). Bấm dây hoặc nhấn Escape để hủy chọn.</p>
+        <p class="teacher-note" id="teacherNote" hidden>Chế độ giáo viên: đèn đã mở khóa sẵn để trình chiếu, không cần
+          nối dây.</p>
+
+        <!-- Banner Thử thách Debug -->
+        <div class="debug-banner" id="debugBanner" hidden>
+          <svg class="icon">
+            <use href="#i-bug" />
+          </svg>
+          <div>
+            <strong>Thử thách Sửa lỗi mạch (Debug) đang chạy</strong>
+            <p id="debugClue">Mạch vừa được nối sẵn nhưng đang mắc 1 lỗi kinh điển. Hãy quan sát Breadboard, Serial
+              Plotter và Code để tìm &amp; sửa lỗi!</p>
+          </div>
+        </div>
+
+        <!-- Chọn điện trở hạn dòng cho đèn LED + Nút thay bóng LED cháy -->
+        <div class="resistor-bar" id="resistorBar">
+          <div class="resistor-bar__head">
+            <span class="resistor-bar__label">Điện trở hạn dòng mắc nối tiếp LED:</span>
+            <button type="button" class="btn btn--sm btn--warn" id="btnReplaceLed" hidden>
+              <svg class="icon">
+                <use href="#i-reset" />
+              </svg>Thay bóng LED mới
+            </button>
+          </div>
+          <div class="resistor-opts" role="group" aria-label="Chọn giá trị điện trở hạn dòng cho LED">
+            <button type="button" class="rpill" data-res="none" aria-pressed="false">Không dùng trở</button>
+            <button type="button" class="rpill" data-res="220" aria-pressed="false">220 Ω (Chuẩn)</button>
+            <button type="button" class="rpill" data-res="10k" aria-pressed="false">10 kΩ</button>
+          </div>
+        </div>
+
+        <div class="wiring" id="wiringBox">
+          <div class="stage-3d stage-3d--wiring" id="wiring3d" role="region"
+            aria-label="Không gian Breadboard 3D tương tác: kéo để xoay 360 độ, cuộn để phóng to, bấm vào chân cắm để nối dây">
+          </div>
+          <div class="stage-3d__hud">
+            <span class="stage-3d__tag" id="wiringHoverLabel">Kéo để xoay 360° · Bấm 2 chân để nối dây</span>
+            <button type="button" class="btn btn--sm stage-3d__reset" id="btnResetWiringCam">Góc nhìn chuẩn</button>
+          </div>
+        </div>
+        <div class="wire-chips" id="wireChips" aria-label="Danh sách dây đang nối (nhấn Enter hoặc Delete để gỡ)"></div>
+
+        <!-- 11 nút chọn chân (bàn phím / màn hình nhỏ / thay cho .pin-specs) -->
+        <div class="pin-pad" id="pinPad" aria-label="Nút chọn chân linh kiện và ESP32 để nối dây">
+          <div class="pin-pad__group">
+            <h4 class="pin-pad__title">Linh kiện</h4>
+            <div class="pin-pad__grid" id="partPinBtns"></div>
+          </div>
+          <div class="pin-pad__group">
+            <h4 class="pin-pad__title">ESP32</h4>
+            <div class="pin-pad__grid" id="espPinBtns"></div>
+          </div>
+        </div>
+
+        <!-- Gợi ý sơ đồ chân (ẨN MẶC ĐỊNH - chỉ mở khi bấm nút và bị trừ điểm) -->
+        <div class="pinout-guide" id="pinoutGuide" hidden>
+          <p><strong>Gợi ý sơ đồ chân chuẩn (đã trừ 1 điểm thực hành mỗi lần mở):</strong></p>
+          <ul class="legend">
+            <li><i style="--c:#ef4444"></i>Đỏ: LDR VCC → 3V3</li>
+            <li><i style="--c:#334155"></i>Đen: LDR GND &amp; LED− → GND</li>
+            <li><i style="--c:#facc15"></i>Vàng: LDR AO → GPIO 34 hoặc 35 (ADC1)</li>
+            <li><i style="--c:#22c55e"></i>Xanh: LED+ → GPIO 2 hoặc 4 (Output) + Trở 220 Ω</li>
+          </ul>
+        </div>
+
+        <!-- Các cảnh báo kỹ thuật (tự động ẩn ngay khi sửa đúng lỗi, không lộ đáp án) -->
+        <div class="alert" id="wireDiagAlert" role="alert" hidden>
+          <svg class="icon">
+            <use href="#i-alert" />
+          </svg>
+          <div class="alert__body" id="wireDiagList"></div>
+        </div>
+        <div class="alert" id="ledBurnAlert" role="alert" hidden>
+          <svg class="icon">
+            <use href="#i-alert" />
+          </svg>
+          <p><strong>Cảnh báo quá dòng — Đèn LED đã bị cháy!</strong> Không dùng điện trở hạn dòng có thể hỏng LED hoặc
+            chân GPIO (mô phỏng đã đơn giản hóa). Hãy chọn điện trở hạn dòng phù hợp rồi bấm <strong>Thay bóng LED
+              mới</strong>.</p>
+        </div>
+        <div class="alert alert--warn" id="mismatchAlert" role="alert" hidden>
+          <svg class="icon">
+            <use href="#i-alert" />
+          </svg>
+          <p id="mismatchText"><strong>Lệch phần cứng – phần mềm:</strong> Mạch điện đã thông nhưng chương trình đang
+            đọc hoặc điều khiển chân GPIO khác. Gợi mở: đối chiếu dây trên Breadboard với 2 ô LDR_PIN và LED_PIN ở Cột
+            3.</p>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn--primary" id="btnCheck"><svg class="icon">
+              <use href="#i-check" />
+            </svg>Kiểm tra mạch</button>
+          <button type="button" class="btn btn--debug" id="btnDebug"><svg class="icon">
+              <use href="#i-bug" />
+            </svg>Tạo mạch lỗi ngẫu nhiên</button>
+          <button type="button" class="btn" id="btnHint"><svg class="icon">
+              <use href="#i-help" />
+            </svg>Gợi ý sơ đồ chân</button>
+          <button type="button" class="btn" id="btnClear"><svg class="icon">
+              <use href="#i-trash" />
+            </svg>Xóa dây</button>
+        </div>
+        <div class="feedback" id="checkResult" aria-live="polite"></div>
+      </div>
+
+      <!-- MÔ HÌNH CĂN PHÒNG 3D GIẢ LẬP & ĐÈN NGỦ BÌA CARTON -->
+      <div class="block">
+        <div class="block__head">
+          <h3>Đèn ngủ bìa carton trong phòng học</h3>
+          <span class="chip" id="lampChip">Đang tắt</span>
+        </div>
+        <div class="room-stage" id="lampStage">
+          <div class="stage-3d stage-3d--room" id="room3d" role="img"
+            aria-label="Mô hình 3D đèn ngủ bìa carton đặt trên bàn học trong căn phòng"></div>
+          <div class="stage-3d__hud">
+            <span class="stage-3d__tag">Kéo để xoay góc phòng 3D</span>
+            <button type="button" class="btn btn--sm stage-3d__reset" id="btnResetRoomCam">Góc nhìn chuẩn</button>
+          </div>
+        </div>
+        <p class="lamp-status" id="lampStatus" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- CỘT 3: TIN HỌC, NHIỆM VỤ & TIẾNG ANH -->
+    <section class="panel panel--it" aria-labelledby="h-it">
+      <header class="panel__head">
+        <span class="panel__icon"><svg class="icon">
+            <use href="#i-code" />
+          </svg></span>
+        <div>
+          <h2 id="h-it">Tin học &amp; Tiếng Anh</h2>
+          <p>Đồng bộ chân Code, Nhiệm vụ &amp; Thuật ngữ</p>
+        </div>
+      </header>
+
+      <!-- THANH CHỌN NHANH NHIỆM VỤ THỰC HÀNH -->
+      <div class="block mission-box" id="missionBox">
+        <div class="block__head">
+          <h3>Nhiệm vụ thực hành</h3>
+          <span class="chip" id="missionCountChip">0/3 đạt</span>
+        </div>
+        <div class="mission-pills" role="group" aria-label="Chọn nhiệm vụ thực hành">
+          <button type="button" class="mpill" data-mission="free" aria-pressed="true">Tự do</button>
+          <button type="button" class="mpill" data-mission="m1" aria-pressed="false">NV 1: Đèn ngủ</button>
+          <button type="button" class="mpill" data-mission="m2" aria-pressed="false">NV 2: Chống cận</button>
+          <button type="button" class="mpill" data-mission="m3" aria-pressed="false">NV 3: Vật cản</button>
+        </div>
+        <div class="mission-card" id="missionCard">
+          <div class="mission-card__top">
+            <strong id="missionTitle">Tự do khám phá</strong>
+            <span class="badge" id="missionBadge" hidden><svg class="icon">
+                <use href="#i-award" />
+              </svg>Đạt nhiệm vụ</span>
+          </div>
+          <p id="missionDesc">Kéo thanh ánh sáng, đổi ngưỡng Threshold, nối dây trên Breadboard và quan sát đồ thị
+            Serial Plotter.</p>
+          <div class="mission-card__meta" id="missionStatus"></div>
+          <div class="mission-card__actions" id="missionActions" hidden>
+            <button type="button" class="btn btn--sm btn--primary" id="btnCoverHand"><svg class="icon">
+                <use href="#i-hand" />
+              </svg>Thử che tay (15%)</button>
+            <button type="button" class="btn btn--sm" id="btnRoom80">Đặt phòng 80%</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KHUNG TIN HỌC + ĐỒNG BỘ CHÂN GPIO PHẦN CỨNG - PHẦN MỀM -->
+      <div class="block">
+        <div class="pin-config" id="pinConfig">
+          <div class="pin-config__fields">
+            <label class="pin-select">
+              <span><code>LDR_PIN</code></span>
+              <select id="codeLdrPin">
+                <option value="34" selected>GPIO 34</option>
+                <option value="35">GPIO 35</option>
+                <option value="2">GPIO 2</option>
+                <option value="4">GPIO 4</option>
+              </select>
+            </label>
+            <label class="pin-select">
+              <span><code>LED_PIN</code></span>
+              <select id="codeLedPin">
+                <option value="2" selected>GPIO 2</option>
+                <option value="4">GPIO 4</option>
+                <option value="34">GPIO 34</option>
+                <option value="35">GPIO 35</option>
+              </select>
+            </label>
+          </div>
+          <button type="button" class="btn btn--run" id="btnRunSystem">
+            <svg class="icon">
+              <use href="#i-play" />
+            </svg>Chạy thử hệ thống
+          </button>
+        </div>
+        <div class="feedback" id="runFeedback" aria-live="polite"></div>
+
+        <div class="tabs" role="tablist" aria-label="Chương trình điều khiển">
+          <button type="button" role="tab" id="tab-blocks" aria-controls="pane-blocks" aria-selected="true">Khối
+            lệnh</button>
+          <button type="button" role="tab" id="tab-code" aria-controls="pane-code" aria-selected="false"
+            tabindex="-1">Code Arduino C++</button>
+        </div>
+
+        <div role="tabpanel" id="pane-blocks" aria-labelledby="tab-blocks" class="blocks">
+          <div class="cblock cblock--loop">
+            <div class="cblock__bar">Lặp mãi <small>void loop()</small></div>
+            <div class="cblock__slot">
+              <div class="cblock cblock--if">
+                <div class="cblock__bar">Nếu
+                  <span class="rep">analogRead(<b id="bkLdrPin">34</b>) <em id="bkX">2510</em></span>
+                  &lt;
+                  <span class="rep rep--num" id="bkY">2000</span>
+                  thì
+                </div>
+                <div class="cblock__slot branch" id="brThen">
+                  <div class="bk">digitalWrite(<span id="bkLedPin1">2</span>, <b>HIGH</b>) <small>bật đèn</small></div>
+                </div>
+                <div class="cblock__bar">ngược lại</div>
+                <div class="cblock__slot branch" id="brElse">
+                  <div class="bk">digitalWrite(<span id="bkLedPin2">2</span>, <b>LOW</b>) <small>tắt đèn</small></div>
+                </div>
+                <div class="cblock__bar cblock__bar--end"></div>
+              </div>
+            </div>
+            <div class="cblock__bar cblock__bar--end"></div>
+          </div>
+        </div>
+
+        <div role="tabpanel" id="pane-code" aria-labelledby="tab-code" hidden>
+          <div class="code">
+            <div class="code__bar">
+              <span>SmartLight.ino</span>
+              <button type="button" class="btn btn--sm btn--dark" id="btnCopy"><svg class="icon">
+                  <use href="#i-copy" />
+                </svg>Copy Code</button>
+            </div>
+            <pre><code id="codeView"></code></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- KHUNG TIẾNG ANH -->
+      <div class="block">
+        <div class="block__head">
+          <h3>Ghép thuật ngữ phần cứng</h3>
+          <span class="chip" id="engScore">0/7</span>
+        </div>
+        <p class="hint">Bấm một từ tiếng Anh ở cột trái, rồi bấm nghĩa tiếng Việt phù hợp.</p>
+        <div class="match" id="match">
+          <ul class="match__col" id="enList" aria-label="Thuật ngữ tiếng Anh"></ul>
+          <ul class="match__col" id="viList" aria-label="Nghĩa tiếng Việt"></ul>
+        </div>
+        <div class="match__foot">
+          <p id="engMsg" aria-live="polite"></p>
+          <button type="button" class="btn btn--sm" id="btnEngReset"><svg class="icon">
+              <use href="#i-reset" />
+            </svg>Chơi lại</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="export" id="exportFooter">
+    <div class="export__inner">
+      <div class="export__text">
+        <h2>Sản phẩm thực hành của nhóm</h2>
+        <p>Xuất đầy đủ bộ sản phẩm STEM: code Arduino, phiếu báo cáo A4, bản rập cắt bìa carton, ảnh sơ đồ mạch và bảng
+          dữ liệu CSV.</p>
+      </div>
+      <div class="export__actions">
+        <button type="button" class="btn btn--primary" id="btnIno"><svg class="icon">
+            <use href="#i-download" />
+          </svg>Tải file Code (.ino)</button>
+        <button type="button" class="btn" id="btnReport"><svg class="icon">
+            <use href="#i-file" />
+          </svg>Xuất Phiếu Báo Cáo</button>
+        <button type="button" class="btn" id="btnTemplate"><svg class="icon">
+            <use href="#i-scissors" />
+          </svg>Tải bản rập chao đèn Carton</button>
+        <button type="button" class="btn" id="btnExportPng"><svg class="icon">
+            <use href="#i-image" />
+          </svg>Tải ảnh sơ đồ mạch</button>
+        <button type="button" class="btn" id="btnExportCsv"><svg class="icon">
+            <use href="#i-table" />
+          </svg>Xuất dữ liệu Excel (.csv)</button>
+        <button type="button" class="btn btn--poster" id="btnPoster"><svg class="icon">
+            <use href="#i-poster" />
+          </svg>Tạo Poster Trưng Bày (Anh - Việt)</button>
+      </div>
+    </div>
+  </footer>
+
+  <dialog id="report" aria-labelledby="rp-title">
+    <div class="sheet" id="sheet"></div>
+    <div class="dialog__actions no-print">
+      <button type="button" class="btn" id="btnCloseReport">Đóng</button>
+      <button type="button" class="btn btn--primary" id="btnPrint"><svg class="icon">
+          <use href="#i-printer" />
+        </svg>In phiếu / Lưu PDF</button>
+    </div>
+  </dialog>
+
+  <dialog id="templateDialog" aria-labelledby="tpl-title">
+    <div class="tpl-bar no-print">
+      <div>
+        <h2 id="tpl-title">Bản rập cắt chao đèn Carton (Tỉ lệ A4)</h2>
+        <p>Chọn kiểu chao đèn, in trực tiếp ra giấy A4 ngang (100% scale) rồi dán lên bìa carton để cắt và gấp.</p>
+      </div>
+      <div class="tpl-choices" role="group" aria-label="Chọn kiểu bản rập chao đèn">
+        <button type="button" class="rpill" data-tpl="rect" aria-pressed="true">Đèn hộp chữ nhật</button>
+        <button type="button" class="rpill" data-tpl="hex" aria-pressed="false">Đèn lồng lục giác</button>
+      </div>
+    </div>
+    <div class="tpl-sheet" id="templateSheet"></div>
+    <div class="dialog__actions no-print">
+      <button type="button" class="btn" id="btnCloseTemplate">Đóng</button>
+      <button type="button" class="btn btn--primary" id="btnPrintTemplate"><svg class="icon">
+          <use href="#i-printer" />
+        </svg>In bản rập ra giấy A4</button>
+    </div>
+  </dialog>
+
+  <dialog id="posterDialog" aria-labelledby="pst-title">
+    <div class="pst-layout">
+      <div class="pst-form no-print">
+        <h2 id="pst-title">Tạo Poster Trưng Bày (Anh – Việt)</h2>
+        <p class="pst-sub">Điền nhanh thông tin hoặc bấm gợi ý có sẵn — Poster A4 cập nhật trực tiếp theo mạch và ngưỡng
+          của nhóm.</p>
+
+        <label class="pst-field">
+          <span>Tên sản phẩm sáng tạo</span>
+          <input id="posterProduct" type="text" maxlength="70"
+            value="Eco-Guard Night Light • Đèn ngủ tái chế thông minh" placeholder="VD: Eco-Guard Night Light">
+        </label>
+        <div class="pst-chips" data-target="posterProduct">
+          <button type="button" class="pst-chip" data-val="Eco-Guard Night Light • Đèn ngủ tái chế thông minh">Eco-Guard
+            Night Light</button>
+          <button type="button" class="pst-chip" data-val="LumiBox ESP32 • Đèn học thông minh chống cận">LumiBox
+            ESP32</button>
+          <button type="button" class="pst-chip" data-val="GreenGlow Smart Lamp • Đèn bìa carton tự động">GreenGlow
+            Smart Lamp</button>
+        </div>
+
+        <label class="pst-field">
+          <span>Danh sách thành viên nhóm</span>
+          <input id="posterMembers" type="text" maxlength="120"
+            placeholder="VD: Minh Anh, Gia Bảo, Khánh Linh, Tuấn Kiệt">
+        </label>
+        <div class="pst-chips" data-target="posterMembers">
+          <button type="button" class="pst-chip"
+            data-val="Nguyễn Minh Anh, Trần Gia Bảo, Lê Khánh Linh, Phạm Tuấn Kiệt">Điền mẫu 4 thành viên</button>
+        </div>
+
+        <label class="pst-field">
+          <span>Khẩu hiệu / Ý tưởng thiết kế</span>
+          <input id="posterSlogan" type="text" maxlength="110"
+            value="Save Energy, Light Up Green • Tái chế thông minh, tiết kiệm năng lượng"
+            placeholder="VD: Save Energy, Light Up Green">
+        </label>
+        <div class="pst-chips" data-target="posterSlogan">
+          <button type="button" class="pst-chip"
+            data-val="Save Energy, Light Up Green • Tái chế thông minh, tiết kiệm năng lượng">Save Energy, Light Up
+            Green</button>
+          <button type="button" class="pst-chip"
+            data-val="Smart Sensing, Cozy Living • Cảm biến thông minh, bảo vệ đôi mắt">Smart Sensing, Cozy
+            Living</button>
+        </div>
+      </div>
+
+      <div class="pst-preview">
+        <canvas id="posterCanvas" width="1240" height="1754"
+          aria-label="Bản xem trước Poster trưng bày sản phẩm STEM tỉ lệ A4"></canvas>
+      </div>
+    </div>
+    <div class="dialog__actions no-print">
+      <button type="button" class="btn" id="btnClosePoster">Đóng</button>
+      <button type="button" class="btn" id="btnPrintPoster"><svg class="icon">
+          <use href="#i-printer" />
+        </svg>In Poster (A4)</button>
+      <button type="button" class="btn btn--primary" id="btnDownloadPoster"><svg class="icon">
+          <use href="#i-download" />
+        </svg>Tải ảnh Poster (.PNG)</button>
+    </div>
+  </dialog>
+
+  <dialog id="resetDialog" aria-labelledby="rst-title">
+    <div class="rst-body">
+      <h2 id="rst-title">Bắt đầu lại toàn bộ bài thực hành?</h2>
+      <p>Thao tác này sẽ xóa toàn bộ tiến độ đã lưu trên trình duyệt này và tải lại trang từ đầu, bao gồm:</p>
+      <ul>
+        <li>Tên nhóm, lớp và số lần dùng gợi ý</li>
+        <li>Toàn bộ dây nối trên Breadboard, điện trở, chân Code và trạng thái LED</li>
+        <li>Mức ánh sáng, ngưỡng Threshold và bảng dữ liệu thực nghiệm đã ghi</li>
+        <li>Kết quả 3 nhiệm vụ, thử thách Debug và 7 thuật ngữ Tiếng Anh</li>
+      </ul>
+    </div>
+    <div class="dialog__actions no-print">
+      <button type="button" class="btn btn--primary" id="btnCancelReset" autofocus>Hủy</button>
+      <button type="button" class="btn btn--warn" id="btnConfirmReset">Xóa và bắt đầu lại</button>
+    </div>
+  </dialog>
+
+  <aside class="milestone" id="milestoneCard" aria-live="polite" hidden>
+    <div class="milestone__head">
+      <span class="milestone__icon"><svg class="icon">
+          <use href="#i-award" />
+        </svg></span>
+      <div>
+        <strong id="msTitle">Hoàn thành mốc</strong>
+        <span class="milestone__prog" id="msProgress"></span>
+      </div>
+      <button type="button" class="btn btn--sm" id="btnCloseMilestone"
+        aria-label="Đóng thông báo hoàn thành">Đóng</button>
+    </div>
+    <p class="milestone__learn" id="msLearned"></p>
+    <p class="milestone__next" id="msNext"></p>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="script.js"></script>
+</body>
+
+</html>
