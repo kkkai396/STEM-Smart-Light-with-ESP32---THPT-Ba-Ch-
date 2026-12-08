@@ -8,12 +8,15 @@
   <meta name="description"
     content="Phòng thí nghiệm ảo STEM liên môn: mô phỏng đèn ngủ thông minh dùng ESP32, cảm biến quang trở LDR, đồng bộ phần cứng - phần mềm và thử thách Debug.">
   <meta name="theme-color" content="#0f172a">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
   <script type="importmap">
     {
       "imports": {
         "three": "./vendor/three/three.module.min.js",
-        "three/addons/": "./vendor/three/"
+        "three/addons/": "./vendor/three/",
+        "./lab-core.js": "./lab-core.js?v=2",
+        "./scene-wiring-3d.js": "./scene-wiring-3d.js?v=2",
+        "./scene-room-3d.js": "./scene-room-3d.js?v=2"
       }
     }
   </script>
@@ -780,7 +783,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="script.js"></script>
+  <script type="module" src="script.js?v=2"></script>
 </body>
 
 </html>
